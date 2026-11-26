@@ -141,5 +141,3 @@ Desain: navigasi dikelompokkan dengan penanda halaman aktif, label form jelas (`
 - Modul belum ada: aktifkan virtual environment, lalu `python -m pip install -r requirements.txt`.
 - Port 5000 terpakai: ubah `port=5000` di bagian bawah `app.py`.
 - Batasan: aplikasi untuk pembelajaran lokal; belum ada login, restore backup otomatis, pembatalan transaksi, pembayaran online, printer fisik, atau pengamanan multi-user untuk produksi.
-
-Referensi: *Automate the Boring Stuff with Python, 3rd Edition*, Chapter 16, SQLite Databases: https://automatetheboringstuff.com/3e/chapter16.html
