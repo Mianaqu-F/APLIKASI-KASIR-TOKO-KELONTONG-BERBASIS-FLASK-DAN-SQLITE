@@ -1,0 +1,43 @@
+{# Macro yang dipakai ulang di banyak halaman #}
+
+{# Judul halaman + (opsional) tombol aksi lewat {% call %} #}
+{% macro judul_halaman(judul, deskripsi='') %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ judul }}</h1>
+    {% if deskripsi %}<p class="page-sub">{{ deskripsi }}</p>{% endif %}
+  </div>
+  {% if caller %}<div class="page-actions">{{ caller() }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# Keadaan kosong: selalu memberi tahu apa yang terjadi dan langkah berikutnya #}
+{% macro keadaan_kosong(ikon, judul, teks, tautan='', label_tautan='') %}
+<div class="empty-state">
+  <div class="empty-ikon"><i class="bi {{ ikon }}"></i></div>
+  <h3>{{ judul }}</h3>
+  <p>{{ teks }}</p>
+  {% if tautan %}<a class="btn btn-primary" href="{{ tautan }}">{{ label_tautan }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{# Grafik batang pendapatan per tanggal (HTML + CSS murni, tanpa library).
+   data  : daftar dari pendapatan_per_tanggal()
+   padat : True untuk rentang panjang (label disingkat) #}
+{% macro grafik_batang(data, hari_ini, padat=False) %}
+<div class="bar-chart {% if padat %}padat{% endif %}" role="img"
+     aria-label="Grafik pendapatan harian, {{ data|length }} hari">
+  {% for h in data %}
+  <div class="bar-col {% if h.pendapatan == 0 %}kosong{% endif %} {% if h.tanggal == hari_ini %}hari-ini{% endif %}"
+       title="{{ h.tanggal|tanggal_indo }}: {{ h.pendapatan|rupiah }} dari {{ h.jumlah }} transaksi">
+    <span class="bar-nilai">{% if h.pendapatan %}{{ h.pendapatan|rupiah_ringkas }}{% endif %}</span>
+    <div class="bar-trek"><div class="bar-isi" style="height: {{ h.tinggi }}%"></div></div>
+    <span class="bar-label"><span>{{ h.tanggal|hari_singkat }}</span><b>{{ h.tanggal.day }}</b></span>
+  </div>
+  {% endfor %}
+</div>
+<div class="keterangan-grafik">
+  <span><i class="ket-biasa"></i>Pendapatan per hari</span>
+  <span><i class="ket-hari-ini"></i>Hari ini</span>
+</div>
+{% endmacro %}

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman %}
+{% block title %}Struk {{ transaksi.kode_transaksi }} - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+{% call judul_halaman('Struk transaksi', 'Cetak untuk pelanggan atau simpan sebagai arsip.') %}
+  <a class="btn btn-light" href="{{ url_for('transaksi') }}"><i class="bi bi-arrow-left"></i> Riwayat</a>
+  <button class="btn btn-primary" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Cetak struk</button>
+{% endcall %}
+
+<div class="struk">
+  <div class="nota">
+    <div class="nota-isi struk-mono">
+      <div class="struk-kepala">
+        <div class="toko">{{ toko.lengkap }}</div>
+        <div>{{ toko.alamat }}</div>
+        <div class="text-muted">{{ toko.slogan }}</div>
+      </div>
+      <hr class="nota-garis">
+      <div class="nota-baris"><span>No. nota</span><span>{{ transaksi.kode_transaksi }}</span></div>
+      <div class="nota-baris"><span>Tanggal</span><span>{{ transaksi.tanggal_transaksi|tanggal_waktu }}</span></div>
+      <hr class="nota-garis">
+
+      {% for d in rincian %}
+      <div class="struk-item">
+        <span>{{ d.nama_produk }}</span>
+        <span class="num">{{ d.subtotal|rupiah }}</span>
+        <span class="rinci">{{ d.jumlah }} x {{ d.harga_satuan|rupiah }} ({{ d.kode_produk }})</span>
+      </div>
+      {% endfor %}
+
+      <hr class="nota-garis">
+      <div class="nota-baris"><span>Subtotal</span><span class="nilai">{{ transaksi.subtotal|rupiah }}</span></div>
+      {% if transaksi.diskon %}
+      <div class="nota-baris">
+        <span>Diskon{% if transaksi.diskon_jenis == 'persen' %} {{ transaksi.diskon_nilai }}%{% endif %}</span>
+        <span class="nilai text-danger">-{{ transaksi.diskon|rupiah }}</span>
+      </div>
+      {% endif %}
+      <div class="nota-baris jumlah-akhir"><span>Total</span><span class="nilai">{{ transaksi.total_harga|rupiah }}</span></div>
+      <div class="nota-baris"><span>Bayar</span><span class="nilai">{{ transaksi.jumlah_bayar|rupiah }}</span></div>
+      <div class="nota-baris"><span>Kembalian</span><span class="nilai">{{ transaksi.kembalian|rupiah }}</span></div>
+
+      <hr class="nota-garis">
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted">Terima kasih sudah berbelanja.</span>
+        <span class="stempel" aria-label="Status: lunas">Lunas</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

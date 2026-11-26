@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman, keadaan_kosong, grafik_batang %}
+{% block title %}Dashboard - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+{% call judul_halaman('Dashboard', hari_ini_teks) %}
+  <a class="btn btn-primary" href="{{ url_for('kasir') }}"><i class="bi bi-plus-lg"></i> Transaksi baru</a>
+{% endcall %}
+
+<section class="ringkasan" aria-label="Ringkasan hari ini">
+  <div>
+    <span class="ringkasan-label">Pendapatan hari ini</span>
+    <span class="ringkasan-nilai"><span class="sorot">{{ statistik_hari_ini.pendapatan|rupiah }}</span></span>
+  </div>
+  <div>
+    <span class="ringkasan-label">Transaksi hari ini</span>
+    <span class="ringkasan-nilai">{{ statistik_hari_ini.jumlah }}</span>
+  </div>
+  <div>
+    <span class="ringkasan-label">Jenis produk</span>
+    <span class="ringkasan-nilai">{{ statistik.total_produk }}</span>
+  </div>
+  <div>
+    <span class="ringkasan-label">Total stok tersedia</span>
+    <span class="ringkasan-nilai">{{ statistik.total_stok }}</span>
+  </div>
+</section>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header">
+        <span>Pendapatan 7 hari terakhir</span>
+        <a class="aksi" href="{{ url_for('laporan') }}">Lihat laporan lengkap</a>
+      </div>
+      <div class="card-body">
+        {% if total_7_hari %}
+          <p class="mb-3 text-muted">Total 7 hari: <strong class="text-body">{{ total_7_hari|rupiah }}</strong></p>
+          {{ grafik_batang(pendapatan_7_hari, hari_ini) }}
+        {% else %}
+          {{ keadaan_kosong('bi-bar-chart', 'Belum ada pendapatan minggu ini',
+               'Grafik akan muncul setelah ada transaksi dalam 7 hari terakhir.',
+               url_for('kasir'), 'Buat transaksi pertama') }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">5 produk terlaris</div>
+      <div class="card-body">
+        {% if terlaris %}
+          <ol class="peringkat">
+            {% for p in terlaris %}
+            <li>
+              <span class="no">{{ loop.index }}</span>
+              <span class="nama">{{ p.nama_produk }}<small>{{ p.merek }}</small></span>
+              <span class="qty">{{ p.total_terjual }} terjual</span>
+              <span class="batang"><span style="width: {{ (p.total_terjual / terjual_tertinggi * 100)|round|int }}%"></span></span>
+            </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          {{ keadaan_kosong('bi-trophy', 'Belum ada produk terjual',
+               'Peringkat muncul otomatis setelah transaksi pertama tersimpan.') }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">
+        <span>Stok rendah (maksimal {{ BATAS_STOK_RENDAH }})</span>
+        <a class="aksi" href="{{ url_for('produk', stok_rendah=1) }}">Lihat semua</a>
+      </div>
+      {% if stok_rendah %}
+      <div class="table-responsive">
+        <table class="table">
+          <tbody>
+            {% for p in stok_rendah %}
+            <tr>
+              <td>{{ p.nama_produk }}<small class="d-block text-muted">{{ p.nama_kategori }}</small></td>
+              <td class="num"><span class="tanda-stok {{ 'habis' if p.stok == 0 else 'rendah' }}">{{ p.stok }}</span></td>
+              <td class="num"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('produk_edit', id_produk=p.id) }}">Tambah stok</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        {{ keadaan_kosong('bi-check2-circle', 'Stok semua produk aman', 'Tidak ada produk dengan stok di bawah batas.') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">
+        <span>Transaksi terakhir</span>
+        <a class="aksi" href="{{ url_for('transaksi') }}">Lihat semua</a>
+      </div>
+      {% if transaksi_terakhir %}
+      <div class="table-responsive">
+        <table class="table">
+          <tbody>
+            {% for t in transaksi_terakhir %}
+            <tr>
+              <td>
+                <a href="{{ url_for('transaksi_detail', id_transaksi=t.id) }}">{{ t.kode_transaksi }}</a>
+                <small class="d-block text-muted">{{ t.tanggal_transaksi|tanggal_waktu }}</small>
+              </td>
+              <td class="num">
+                {% if t.diskon %}<span class="tanda-diskon">Diskon {{ t.diskon|rupiah }}</span>{% endif %}
+              </td>
+              <td class="num fw-bold">{{ t.total_harga|rupiah }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        {{ keadaan_kosong('bi-journal-text', 'Belum ada transaksi', 'Transaksi yang disimpan dari halaman Kasir akan tampil di sini.', url_for('kasir'), 'Buka Kasir') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

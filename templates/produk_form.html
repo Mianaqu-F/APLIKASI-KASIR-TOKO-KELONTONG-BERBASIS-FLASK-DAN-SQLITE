@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman %}
+{% set mode_edit = produk is not none %}
+{% block title %}{{ 'Edit' if mode_edit else 'Tambah' }} produk - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+{% call judul_halaman(('Edit produk' if mode_edit else 'Tambah produk'), ('Ubah data produk ' ~ produk.kode_produk ~ '.') if mode_edit else 'Isi data produk baru. Kolom bertanda * wajib diisi.') %}
+  <a class="btn btn-light" href="{{ url_for('produk') }}"><i class="bi bi-arrow-left"></i> Kembali ke daftar</a>
+{% endcall %}
+
+{% if galat %}
+<div class="alert alert-danger" role="alert">
+  <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+  <div class="isi">
+    <strong>Produk belum disimpan. Perbaiki {{ galat|length }} isian berikut:</strong>
+    <ul>{% for g in galat %}<li>{{ g }}</li>{% endfor %}</ul>
+  </div>
+</div>
+{% endif %}
+
+<div class="card" style="max-width: 860px">
+  <div class="card-body p-4">
+    <form method="post" novalidate>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="kode_produk">Kode produk *</label>
+          <input id="kode_produk" name="kode_produk" class="form-control text-uppercase" required maxlength="20"
+                 pattern="[A-Za-z0-9\-]{3,20}" placeholder="PRD016" autocomplete="off"
+                 value="{{ produk.kode_produk if mode_edit else nilai.get('kode_produk', '') }}" {% if mode_edit %}readonly aria-describedby="bantu-kode"{% endif %}>
+          <div class="form-text" id="bantu-kode">{{ 'Kode tidak bisa diubah setelah disimpan.' if mode_edit else 'Huruf, angka, atau tanda hubung, 3-20 karakter.' }}</div>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="nama_produk">Nama produk *</label>
+          <input id="nama_produk" name="nama_produk" class="form-control" required minlength="2" maxlength="100"
+                 placeholder="Contoh: Teh Botol 350 ml" value="{{ nilai.get('nama_produk', '') }}">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="merek">Merek / supplier</label>
+          <input id="merek" name="merek" class="form-control" maxlength="50" list="daftar-merek"
+                 placeholder="Kosongkan bila tidak ada" value="{{ nilai.get('merek', '') if nilai.get('merek', '') != 'Tanpa Merek' else '' }}">
+          <datalist id="daftar-merek">
+            {% for m in daftar_merek %}{% if m.merek != 'Tanpa Merek' %}<option value="{{ m.merek }}">{% endif %}{% endfor %}
+          </datalist>
+          <div class="form-text">Pilih dari merek yang sudah ada atau ketik merek baru.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="kategori_id">Kategori *</label>
+          <select id="kategori_id" name="kategori_id" class="form-select" required>
+            <option value="">Pilih kategori</option>
+            {% for k in daftar_kategori %}
+            <option value="{{ k.id }}" {% if nilai.get('kategori_id', '')|string == k.id|string %}selected{% endif %}>{{ k.nama_kategori }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="harga">Harga satuan *</label>
+          <div class="input-group">
+            <span class="input-group-text">Rp</span>
+            <input id="harga" name="harga" type="number" min="0" max="100000000" step="1" class="form-control" required
+                   placeholder="15000" value="{{ nilai.get('harga', '') }}">
+          </div>
+          <div class="form-text">Angka bulat tanpa titik atau koma. Maksimal Rp100.000.000.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="stok">Stok *</label>
+          <input id="stok" name="stok" type="number" min="0" max="100000" step="1" class="form-control" required
+                 placeholder="0" value="{{ nilai.get('stok', '') }}">
+          <div class="form-text">Jumlah barang tersedia saat ini.</div>
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Simpan produk</button>
+        <a class="btn btn-light" href="{{ url_for('produk') }}">Batal</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

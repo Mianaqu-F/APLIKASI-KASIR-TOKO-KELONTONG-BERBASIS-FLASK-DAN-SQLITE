@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman, keadaan_kosong %}
+{% block title %}Kategori - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+{{ judul_halaman('Kategori', 'Kelompokkan produk agar lebih mudah dicari. Kategori yang masih dipakai produk tidak bisa dihapus.') }}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Tambah kategori</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('kategori_tambah') }}">
+          <label class="form-label" for="nama_kategori_baru">Nama kategori *</label>
+          <input id="nama_kategori_baru" name="nama_kategori" class="form-control mb-1" required minlength="2" maxlength="40" placeholder="Contoh: Perlengkapan Dapur" autocomplete="off">
+          <div class="form-text mb-3">2-40 karakter dan belum dipakai kategori lain.</div>
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg"></i> Tambah kategori</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">{{ daftar_kategori|length }} kategori</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Nama kategori</th>
+              <th scope="col" class="num">Jumlah produk</th>
+              <th scope="col" class="num">Hapus</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for k in daftar_kategori %}
+            <tr>
+              <td>
+                <form class="d-flex gap-2" method="post" action="{{ url_for('kategori_edit', id_kategori=k.id) }}">
+                  <label class="visually-hidden" for="kat-{{ k.id }}">Nama kategori</label>
+                  <input id="kat-{{ k.id }}" name="nama_kategori" class="form-control form-control-sm" value="{{ k.nama_kategori }}" required minlength="2" maxlength="40">
+                  <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit"><i class="bi bi-check2"></i> Simpan</button>
+                </form>
+              </td>
+              <td class="num">{{ k.jumlah_produk }}</td>
+              <td class="num">
+                {% if k.jumlah_produk %}
+                  <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Masih dipakai {{ k.jumlah_produk }} produk">
+                    <button class="btn btn-sm btn-outline-danger" type="button" disabled><i class="bi bi-trash3"></i> Hapus</button>
+                  </span>
+                {% else %}
+                  <form class="d-inline" method="post" action="{{ url_for('kategori_hapus', id_kategori=k.id) }}"
+                        data-konfirmasi="Kategori &quot;{{ k.nama_kategori }}&quot; akan dihapus permanen.">
+                    <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3"></i> Hapus</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3">{{ keadaan_kosong('bi-tags', 'Belum ada kategori', 'Buat kategori pertama lewat form di samping, lalu pakai untuk mengelompokkan produk.') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

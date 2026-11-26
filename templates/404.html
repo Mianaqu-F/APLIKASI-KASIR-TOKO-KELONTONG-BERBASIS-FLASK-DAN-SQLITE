@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Halaman tidak ditemukan - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+<div class="halaman-404">
+  <div class="angka">404</div>
+  <h1 class="h3 fw-bold mb-2">Halaman tidak ditemukan</h1>
+  <p class="text-muted mb-4">Alamat yang dibuka tidak ada atau sudah dipindahkan. Kembali ke Dashboard untuk melanjutkan.</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard') }}"><i class="bi bi-grid-1x2"></i> Kembali ke Dashboard</a>
+</div>
+{% endblock %}

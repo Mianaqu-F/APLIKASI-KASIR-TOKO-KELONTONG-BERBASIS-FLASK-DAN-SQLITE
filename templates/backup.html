@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman, keadaan_kosong %}
+{% block title %}Backup Database - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+{% call judul_halaman('Backup Database', 'Salinan konsisten database dibuat dengan SQLite Connection.backup(). Simpan file backup di tempat aman.') %}
+  <form method="post" action="{{ url_for('backup_create') }}">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-database-add"></i> Buat backup sekarang</button>
+  </form>
+{% endcall %}
+
+<div class="card">
+  <div class="card-header">{{ berkas|length }} file backup</div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Nama file</th>
+          <th scope="col">Dibuat pada</th>
+          <th scope="col" class="num">Ukuran</th>
+          <th scope="col" class="num">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in berkas %}
+        <tr>
+          <td class="kode">{{ b.nama }}</td>
+          <td>{{ b.waktu|tanggal_waktu }}</td>
+          <td class="num">{{ b.ukuran_kb }} KB</td>
+          <td class="num"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('backup_download', nama_file=b.nama) }}"><i class="bi bi-download"></i> Unduh</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">{{ keadaan_kosong('bi-database', 'Belum ada backup', 'Klik "Buat backup sekarang" untuk menyimpan salinan database pertama Anda.') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

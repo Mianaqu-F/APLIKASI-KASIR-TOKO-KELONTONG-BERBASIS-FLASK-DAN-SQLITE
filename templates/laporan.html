@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman, keadaan_kosong, grafik_batang %}
+{% block title %}Laporan Penjualan - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+<div class="no-print">
+  {% call judul_halaman('Laporan Penjualan', 'Pendapatan per tanggal, produk terlaris, dan ringkasan diskon.') %}
+    <button class="btn btn-primary" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Cetak laporan</button>
+  {% endcall %}
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <form method="get" action="{{ url_for('laporan') }}" class="row g-3 align-items-end">
+        <div class="col-md-4 col-lg-3">
+          <label class="form-label" for="l-mulai">Dari tanggal</label>
+          <input id="l-mulai" type="date" name="mulai" value="{{ mulai.isoformat() }}" max="{{ hari_ini.isoformat() }}" class="form-control" required>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <label class="form-label" for="l-sampai">Sampai tanggal</label>
+          <input id="l-sampai" type="date" name="sampai" value="{{ sampai.isoformat() }}" max="{{ hari_ini.isoformat() }}" class="form-control" required>
+        </div>
+        <div class="col-md-4 col-lg-2">
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel"></i> Tampilkan</button>
+        </div>
+        <div class="col-lg-4">
+          <div class="form-label">Pintasan rentang</div>
+          <div class="pil-rentang">
+            {% for label, awal, akhir in pintasan %}
+              <a href="{{ url_for('laporan', mulai=awal.isoformat(), sampai=akhir.isoformat()) }}"
+                 class="{{ 'aktif' if awal == mulai and akhir == sampai }}">{{ label }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# Kop laporan: hanya muncul saat dicetak #}
+<div class="hanya-cetak kop-laporan">
+  <div class="toko">{{ toko.lengkap }}</div>
+  <div>{{ toko.alamat }}</div>
+  <h1 class="h4 mt-2 mb-0">Laporan Penjualan</h1>
+  <div>Periode {{ mulai|tanggal_indo }} sampai {{ sampai|tanggal_indo }} ({{ jumlah_hari }} hari)</div>
+  <div class="small">Dicetak {{ hari_ini_teks }}</div>
+</div>
+
+<p class="no-print text-muted mb-3">Periode: <strong class="text-body">{{ mulai|tanggal_indo }}</strong> sampai <strong class="text-body">{{ sampai|tanggal_indo }}</strong> ({{ jumlah_hari }} hari)</p>
+
+{% if total_transaksi %}
+<section class="ringkasan" aria-label="Ringkasan periode">
+  <div>
+    <span class="ringkasan-label">Total pendapatan</span>
+    <span class="ringkasan-nilai"><span class="sorot">{{ total_pendapatan|rupiah }}</span></span>
+  </div>
+  <div>
+    <span class="ringkasan-label">Jumlah transaksi</span>
+    <span class="ringkasan-nilai">{{ total_transaksi }}</span>
+  </div>
+  <div>
+    <span class="ringkasan-label">Rata-rata per transaksi</span>
+    <span class="ringkasan-nilai">{{ rata_rata|rupiah }}</span>
+  </div>
+  <div>
+    <span class="ringkasan-label">Total diskon diberikan</span>
+    <span class="ringkasan-nilai">{{ total_diskon|rupiah }}</span>
+  </div>
+</section>
+
+<div class="card mb-4">
+  <div class="card-header">
+    <span>Pendapatan per tanggal</span>
+    {% if hari_terbaik %}<span class="fw-normal small">Hari terbaik: <strong>{{ hari_terbaik.tanggal|tanggal_indo }}</strong> ({{ hari_terbaik.pendapatan|rupiah }})</span>{% endif %}
+  </div>
+  <div class="card-body">
+    {{ grafik_batang(per_tanggal, hari_ini, padat=(jumlah_hari > 14)) }}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header">Rincian harian</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Tanggal</th>
+              <th scope="col" class="num">Transaksi</th>
+              <th scope="col" class="num">Diskon</th>
+              <th scope="col" class="num">Pendapatan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in hari_ada_transaksi %}
+            <tr>
+              <td>{{ h.tanggal|tanggal_panjang }}</td>
+              <td class="num">{{ h.jumlah }}</td>
+              <td class="num">{{ h.diskon|rupiah if h.diskon else '-' }}</td>
+              <td class="num fw-bold">{{ h.pendapatan|rupiah }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="baris-total">
+              <td>Total</td>
+              <td class="num">{{ total_transaksi }}</td>
+              <td class="num">{{ total_diskon|rupiah }}</td>
+              <td class="num">{{ total_pendapatan|rupiah }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header">5 produk terlaris pada periode ini</div>
+      <div class="card-body">
+        <ol class="peringkat">
+          {% for p in terlaris %}
+          <li>
+            <span class="no">{{ loop.index }}</span>
+            <span class="nama">{{ p.nama_produk }}<small>{{ p.merek }} - {{ p.total_penjualan|rupiah }}</small></span>
+            <span class="qty">{{ p.total_terjual }} terjual</span>
+            <span class="batang"><span style="width: {{ (p.total_terjual / terjual_tertinggi * 100)|round|int }}%"></span></span>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-body">
+    {{ keadaan_kosong('bi-bar-chart-line', 'Belum ada penjualan pada periode ini',
+         'Pilih rentang tanggal lain, atau buat transaksi baru agar laporan terisi.',
+         url_for('kasir'), 'Buka Kasir') }}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

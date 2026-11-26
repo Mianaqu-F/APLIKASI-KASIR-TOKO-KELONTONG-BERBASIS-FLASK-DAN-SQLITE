@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman, keadaan_kosong %}
+{% block title %}Kasir - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+{{ judul_halaman('Kasir', 'Pilih produk untuk memasukkannya ke nota, atur diskon bila perlu, lalu simpan transaksi.') }}
+
+<form method="post" action="{{ url_for('checkout') }}" id="form-kasir">
+  <input type="hidden" name="items" id="data-keranjang">
+  <div class="row g-4 align-items-start">
+
+    <div class="col-xl-7">
+      <div class="card">
+        <div class="card-header">Pilih produk</div>
+        <div class="card-body">
+          {% if daftar_produk %}
+          <div class="kasir-cari mb-3">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label class="visually-hidden" for="cari-produk">Cari produk di kasir</label>
+            <input id="cari-produk" type="search" class="form-control" placeholder="Cari nama, kode, atau merek" autocomplete="off">
+          </div>
+          <div class="produk-grid" id="grid-produk">
+            {% for p in daftar_produk %}
+            <button type="button" class="produk-tile"
+                    data-id="{{ p.id }}" data-nama="{{ p.nama_produk }}" data-harga="{{ p.harga }}" data-stok="{{ p.stok }}"
+                    data-cari="{{ (p.nama_produk ~ ' ' ~ p.kode_produk ~ ' ' ~ p.merek)|lower }}">
+              <span class="t-nama">{{ p.nama_produk }}</span>
+              <span class="t-merek">{{ p.merek }}</span>
+              <span class="t-harga">{{ p.harga|rupiah }}</span>
+              <span class="t-stok {{ 'rendah' if p.stok <= BATAS_STOK_RENDAH }}">Stok {{ p.stok }}</span>
+            </button>
+            {% endfor %}
+          </div>
+          <div id="tidak-ketemu" class="d-none">
+            {{ keadaan_kosong('bi-search', 'Produk tidak ditemukan', 'Periksa ejaan atau hapus kata kunci pencarian.') }}
+          </div>
+          {% else %}
+            {{ keadaan_kosong('bi-box-seam', 'Belum ada produk yang bisa dijual', 'Semua produk kosong atau belum ada produk. Tambahkan produk atau isi stoknya terlebih dahulu.', url_for('produk_tambah'), 'Tambah produk') }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-5">
+      <div class="keranjang-sticky">
+        <div class="nota">
+          <div class="nota-isi">
+            <h2 class="nota-judul">Nota {{ toko.nama }}</h2>
+            <small class="text-muted">{{ hari_ini_teks }}</small>
+            <hr class="nota-garis">
+
+            <div id="daftar-keranjang" aria-live="polite"></div>
+            <div id="keranjang-kosong" class="text-center text-muted py-3">
+              <i class="bi bi-bag fs-3 d-block mb-1" aria-hidden="true"></i>
+              Nota masih kosong. Klik produk di sebelah kiri.
+            </div>
+
+            <hr class="nota-garis">
+            <div class="nota-baris"><span>Subtotal</span><span class="nilai" id="angka-subtotal">Rp0</span></div>
+
+            <div class="row g-2 my-2">
+              <div class="col-5">
+                <label class="form-label" for="diskon-jenis">Diskon</label>
+                <select class="form-select form-select-sm" id="diskon-jenis" name="diskon_jenis">
+                  <option value="tanpa">Tanpa diskon</option>
+                  <option value="persen">Persen (%)</option>
+                  <option value="nominal">Nominal (Rp)</option>
+                </select>
+              </div>
+              <div class="col-7">
+                <label class="form-label" for="diskon-nilai" id="label-diskon">Nilai diskon</label>
+                <input class="form-control form-control-sm" id="diskon-nilai" name="diskon_nilai" type="number" min="1" step="1" inputmode="numeric" placeholder="Pilih jenis diskon dulu" disabled>
+              </div>
+            </div>
+            <div class="nota-baris" id="baris-diskon" hidden><span>Potongan diskon</span><span class="nilai text-danger" id="angka-diskon">-Rp0</span></div>
+
+            <hr class="nota-garis">
+            <div class="nota-baris jumlah-akhir"><span>Total</span><span class="nilai" id="angka-total">Rp0</span></div>
+
+            <label class="form-label mt-3" for="jumlah-bayar">Uang dibayar</label>
+            <div class="input-group">
+              <span class="input-group-text">Rp</span>
+              <input type="number" min="0" step="1" inputmode="numeric" name="jumlah_bayar" id="jumlah-bayar" class="form-control" required placeholder="0">
+            </div>
+            <div class="pas-bayar" id="pas-bayar">
+              <button type="button" class="btn btn-sm btn-light" data-bayar="pas">Uang pas</button>
+              <button type="button" class="btn btn-sm btn-light" data-bayar="50000">50.000</button>
+              <button type="button" class="btn btn-sm btn-light" data-bayar="100000">100.000</button>
+            </div>
+
+            <div class="nota-baris mt-3"><span>Kembalian</span><span class="nilai fw-bold" id="angka-kembalian">Rp0</span></div>
+            <div class="small mt-1" id="pesan-bayar" role="status"></div>
+
+            <button class="btn btn-stabilo w-100 mt-3 py-2" type="submit" id="tombol-simpan" disabled>
+              <i class="bi bi-check2-circle"></i> Simpan transaksi
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/kasir.js') }}"></script>
+{% endblock %}

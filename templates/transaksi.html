@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import judul_halaman, keadaan_kosong %}
+{% block title %}Riwayat Transaksi - {{ toko.lengkap }}{% endblock %}
+
+{% block content %}
+{% call judul_halaman('Riwayat Transaksi', 'Semua penjualan yang sudah tersimpan. Filter dipakai juga saat ekspor Excel.') %}
+  <a class="btn btn-success" href="{{ url_for('export_excel', kode=saring.kode, mulai=saring.mulai, sampai=saring.sampai) }}">
+    <i class="bi bi-file-earmark-excel"></i> Ekspor Excel
+  </a>
+{% endcall %}
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" action="{{ url_for('transaksi') }}" class="row g-3 align-items-end">
+      <div class="col-lg-4 col-md-12">
+        <label class="form-label" for="f-kode">Kode transaksi</label>
+        <input id="f-kode" name="kode" value="{{ saring.kode }}" class="form-control" placeholder="Contoh: TRX-20261124" maxlength="40">
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <label class="form-label" for="f-mulai">Dari tanggal</label>
+        <input id="f-mulai" type="date" name="mulai" value="{{ saring.mulai }}" class="form-control">
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <label class="form-label" for="f-sampai">Sampai tanggal</label>
+        <input id="f-sampai" type="date" name="sampai" value="{{ saring.sampai }}" class="form-control">
+      </div>
+      <div class="col-lg-2 d-flex gap-2">
+        <button class="btn btn-primary flex-grow-1" type="submit"><i class="bi bi-funnel"></i> Filter</button>
+        {% if ada_filter %}<a class="btn btn-light" href="{{ url_for('transaksi') }}" title="Reset filter" aria-label="Reset filter"><i class="bi bi-x-lg"></i></a>{% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span>{{ daftar_transaksi|length }} transaksi{% if ada_filter %} sesuai filter{% endif %}</span>
+    {% if daftar_transaksi %}<span class="fw-normal">Pendapatan: <strong>{{ total_pendapatan|rupiah }}</strong></span>{% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Kode</th>
+          <th scope="col">Tanggal</th>
+          <th scope="col" class="num">Subtotal</th>
+          <th scope="col" class="num">Diskon</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col" class="num">Bayar</th>
+          <th scope="col" class="num">Kembalian</th>
+          <th scope="col" class="num">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in daftar_transaksi %}
+        <tr>
+          <td class="kode">{{ t.kode_transaksi }}</td>
+          <td>{{ t.tanggal_transaksi|tanggal_waktu }}</td>
+          <td class="num">{{ t.subtotal|rupiah }}</td>
+          <td class="num">
+            {% if t.diskon %}<span class="tanda-diskon">{{ t.diskon|rupiah }}{% if t.diskon_jenis == 'persen' %} ({{ t.diskon_nilai }}%){% endif %}</span>{% else %}<span class="text-muted">-</span>{% endif %}
+          </td>
+          <td class="num fw-bold">{{ t.total_harga|rupiah }}</td>
+          <td class="num">{{ t.jumlah_bayar|rupiah }}</td>
+          <td class="num">{{ t.kembalian|rupiah }}</td>
+          <td class="num"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('transaksi_detail', id_transaksi=t.id) }}"><i class="bi bi-receipt"></i> Struk</a></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8">
+            {% if ada_filter %}
+              {{ keadaan_kosong('bi-search', 'Tidak ada transaksi pada filter ini', 'Ubah kode atau rentang tanggal, atau reset filter untuk melihat semua transaksi.', url_for('transaksi'), 'Reset filter') }}
+            {% else %}
+              {{ keadaan_kosong('bi-journal-text', 'Belum ada transaksi', 'Transaksi yang disimpan dari halaman Kasir akan tercatat di sini.', url_for('kasir'), 'Buka Kasir') }}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
